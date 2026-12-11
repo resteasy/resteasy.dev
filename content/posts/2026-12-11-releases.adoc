@@ -1,0 +1,135 @@
+---
+layout: post
+title: "RESTEasy 6.2.21.Final, 7.0.7.Final and 8.0.0.Alpha2 Releases"
+date: 2026-12-11
+author: James R. Perkins
+---
+
+Today we would like to announce the release of RESTEasy link:/downloads#800alpha2[8.0.0.Alpha2],
+link:/downloads#707final[7.0.7.Final] and link:/downloads#6221final[6.2.21.Final].
+
+All three releases fix a regression introduced in https://redhat.atlassian.net/browse/RESTEASY-3752[RESTEASY-3752].
+RESTEasy added an abstract `+@Path+` class in a bean archive with `+bean-discovery-mode="all"+` to the bean container.
+The resource factory could not resolve a bean for it and failed with RESTEASY010635, so the dispatcher did not start and
+every request to the deployment failed. RESTEasy no longer adds abstract classes to the bean container, see
+https://redhat.atlassian.net/browse/RESTEASY-3832[RESTEASY-3832]. All three releases also correct the unit conversion of
+the read, connect and idle timeouts returned by `DefaultClientBuilderConfiguration` in
+https://redhat.atlassian.net/browse/RESTEASY-3838[RESTEASY-3838], which affects custom client engines reading those
+values.
+
+RESTEasy 8.0.0.Alpha2 is the largest of the three. In https://redhat.atlassian.net/browse/RESTEASY-1694[RESTEASY-1694]
+client requests are now sent with the Java HTTP Client, `java.net.http.HttpClient`, instead of the Apache HTTP Client 4
+engines, which are deprecated and will be removed. RESTEasy only uses them if you configure them. This brings HTTP/2
+over TLS, https://redhat.atlassian.net/browse/RESTEASY-2802[RESTEASY-2802], and working multipart requests with the
+reactive client API, https://redhat.atlassian.net/browse/RESTEASY-3126[RESTEASY-3126]. Most clients need no change, but
+there are behavior differences. Response header names are in lowercase, `readTimeout(...)` sets the request timeout
+rather than a timeout between two reads, and the number of open connections is not limited, so the connection pool
+settings have no effect. These and the rest are described in the
+https://docs.resteasy.dev/8.0/userguide/#_migration_to_resteasy_8[RESTEasy 8 migration guide].
+
+The CDI integration has been rewritten as a build compatible extension in
+https://redhat.atlassian.net/browse/RESTEASY-3842[RESTEASY-3842]. It implements the Jakarta REST 5.0 default scopes,
+supports `+@Dependent+` providers and destroys them when the deployment stops, and makes `+@BeanParam+` classes CDI
+beans. This also resolves the ambiguous dependency for the servlet context types in
+https://redhat.atlassian.net/browse/RESTEASY-3820[RESTEASY-3820] and the duplicate constructor injection in
+https://redhat.atlassian.net/browse/RESTEASY-3835[RESTEASY-3835]. In
+https://redhat.atlassian.net/browse/RESTEASY-3834[RESTEASY-3834] `ContextInjector` is deprecated in favor of CDI
+producers.
+
+Role-based security is now enabled by default in RESTEasy 8, see
+https://redhat.atlassian.net/browse/RESTEASY-3789[RESTEASY-3789]. The `resteasy.role.based.security` parameter now
+defaults to `true`, so `+@RolesAllowed+`, `+@PermitAll+` and `+@DenyAll+` are enforced without any configuration. Set it
+to `false` to restore the previous behavior. If RBAC annotations are found on resources while the parameter is
+explicitly set to `false`, a warning is logged.
+
+== 8.0.0.Alpha2
+
+RESTEasy 8.0.0.Alpha2 implements https://jakarta.ee/specifications/restful-ws/5.0/[Jakarta REST 5.0], built against the
+5.0.0-M2 milestone. Jakarta REST 5.0 is not final, so the API can still change before Jakarta EE 12. This release
+includes the new Java HTTP Client engine, the rewritten CDI integration and role-based security enabled by default.
+
+=== Enhancement
+
+* https://redhat.atlassian.net/browse/RESTEASY-1694[RESTEASY-1694] Implement JDK Http Client as client engine for RESTEasy client
+* https://redhat.atlassian.net/browse/RESTEASY-2802[RESTEASY-2802] RESTEasy client should support HTTP/2
+* https://redhat.atlassian.net/browse/RESTEASY-3248[RESTEASY-3248] performance improvement for ServerResponseWriter
+* https://redhat.atlassian.net/browse/RESTEASY-3789[RESTEASY-3789] Autodetect RBAC through annotations
+
+=== Bug
+
+* https://redhat.atlassian.net/browse/RESTEASY-3126[RESTEASY-3126] Multipart request together with the RX API and an AsyncHttpClientEngine does not work (Cannot find Providers)
+* https://redhat.atlassian.net/browse/RESTEASY-3790[RESTEASY-3790] `RESTEasyParamCdiTest` gets wrong `+@BeanParam+` values on WildFly 41.0.1.Final+ when run alongside other tests
+* https://redhat.atlassian.net/browse/RESTEASY-3820[RESTEASY-3820] WELD-001409 ambiguous dependency when a deployment produces HttpServletRequest, HttpServletResponse, ServletContext or ServletConfig
+* https://redhat.atlassian.net/browse/RESTEASY-3832[RESTEASY-3832] Deployment fails with RESTEASY010635 for abstract `+@Path+` classes in a CDI bean archive
+* https://redhat.atlassian.net/browse/RESTEASY-3835[RESTEASY-3835] The CDI integration can add `+@Inject+` to more than one constructor of a resource
+* https://redhat.atlassian.net/browse/RESTEASY-3838[RESTEASY-3838] `DefaultClientBuilderConfiguration` returns the read, connect and idle timeouts in the wrong unit
+* https://redhat.atlassian.net/browse/RESTEASY-3850[RESTEASY-3850] Asynchronous client invocations capture `ThreadContext`s on the engine's I/O thread instead of the calling thread
+* https://redhat.atlassian.net/browse/RESTEASY-3852[RESTEASY-3852] An asynchronous invocation closes the response when a response filter throws a ResponseProcessingException without a response
+
+=== Component Upgrade
+
+* https://redhat.atlassian.net/browse/RESTEASY-3836[RESTEASY-3836] Bump version.org.bouncycastle from 1.86 to 1.87
+* https://redhat.atlassian.net/browse/RESTEASY-3840[RESTEASY-3840] Bump com.fasterxml.jackson:jackson-bom from 2.21.8 to 2.21.9 in the fasterxml-dependencies group
+* https://redhat.atlassian.net/browse/RESTEASY-3841[RESTEASY-3841] Bump org.eclipse.yasson:yasson from 3.0.5 to 3.0.6 in the jakarta-json-dependencies group
+* https://redhat.atlassian.net/browse/RESTEASY-3844[RESTEASY-3844] Bump version.org.wildfly.security from 2.6.12.Final to 2.9.4.Final
+* https://redhat.atlassian.net/browse/RESTEASY-3845[RESTEASY-3845] Bump org.eclipse.yasson:yasson from 3.0.6 to 3.0.7 in the jakarta-json-dependencies group across 1 directory
+* https://redhat.atlassian.net/browse/RESTEASY-3846[RESTEASY-3846] Bump version.org.apache.james.apache-mime4j from 0.8.15 to 0.8.16
+* https://redhat.atlassian.net/browse/RESTEASY-3847[RESTEASY-3847] Upgrade Jakarta REST API to 5.0.0-M2
+
+=== Task
+
+* https://redhat.atlassian.net/browse/RESTEASY-3834[RESTEASY-3834] Deprecate `ContextInjector` in favor of CDI producers
+* https://redhat.atlassian.net/browse/RESTEASY-3842[RESTEASY-3842] Support the Jakarta REST 5.0 default scopes and `+@Dependent+` providers
+* https://redhat.atlassian.net/browse/RESTEASY-3848[RESTEASY-3848] Remove `module.xml` files duplicated from WildFly in the RESTEasy feature pack
+
+Full release notes can be found at https://github.com/resteasy/resteasy/releases/tag/v8.0.0.Alpha2.
+
+== 7.0.7.Final
+
+RESTEasy 7.0.7.Final is a https://jakarta.ee/specifications/restful-ws/4.0/[Jakarta REST 4.0] implementation. This
+release fixes the abstract `+@Path+` class deployment regression and the client builder timeout conversions, and adds
+host name verifier and connection pool settings to `ClientBuilderConfiguration`.
+
+=== Enhancement
+
+* https://redhat.atlassian.net/browse/RESTEASY-3843[RESTEASY-3843] Add host name verifier and connection pool settings to ClientBuilderConfiguration
+
+=== Bug
+
+* https://redhat.atlassian.net/browse/RESTEASY-3832[RESTEASY-3832] Deployment fails with RESTEASY010635 for abstract `+@Path+` classes in a CDI bean archive
+* https://redhat.atlassian.net/browse/RESTEASY-3838[RESTEASY-3838] `DefaultClientBuilderConfiguration` returns the read, connect and idle timeouts in the wrong unit
+
+=== Component Upgrade
+
+* https://redhat.atlassian.net/browse/RESTEASY-3836[RESTEASY-3836] Bump version.org.bouncycastle from 1.86 to 1.87
+* https://redhat.atlassian.net/browse/RESTEASY-3840[RESTEASY-3840] Bump com.fasterxml.jackson:jackson-bom from 2.21.8 to 2.21.9 in the fasterxml-dependencies group
+* https://redhat.atlassian.net/browse/RESTEASY-3841[RESTEASY-3841] Bump org.eclipse.yasson:yasson from 3.0.5 to 3.0.6 in the jakarta-json-dependencies group
+* https://redhat.atlassian.net/browse/RESTEASY-3845[RESTEASY-3845] Bump org.eclipse.yasson:yasson from 3.0.6 to 3.0.7 in the jakarta-json-dependencies group across 1 directory
+* https://redhat.atlassian.net/browse/RESTEASY-3846[RESTEASY-3846] Bump version.org.apache.james.apache-mime4j from 0.8.15 to 0.8.16
+
+Full release notes can be found at https://github.com/resteasy/resteasy/releases/tag/v7.0.7.Final.
+
+== 6.2.21.Final
+
+RESTEasy 6.2.21.Final is a https://jakarta.ee/specifications/restful-ws/3.1/[Jakarta REST 3.1] implementation. This
+release fixes the abstract `+@Path+` class deployment regression and the client builder timeout conversions, and
+includes several component upgrades.
+
+=== Bug
+
+* https://redhat.atlassian.net/browse/RESTEASY-3832[RESTEASY-3832] Deployment fails with RESTEASY010635 for abstract `+@Path+` classes in a CDI bean archive
+* https://redhat.atlassian.net/browse/RESTEASY-3838[RESTEASY-3838] `DefaultClientBuilderConfiguration` returns the read, connect and idle timeouts in the wrong unit
+
+=== Component Upgrade
+
+* https://redhat.atlassian.net/browse/RESTEASY-3836[RESTEASY-3836] Bump version.org.bouncycastle from 1.86 to 1.87
+* https://redhat.atlassian.net/browse/RESTEASY-3837[RESTEASY-3837] Bump version.io.netty.netty4 from 4.1.140.Final to 4.1.141.Final
+* https://redhat.atlassian.net/browse/RESTEASY-3841[RESTEASY-3841] Bump org.eclipse.yasson:yasson from 3.0.5 to 3.0.6 in the jakarta-json-dependencies group
+* https://redhat.atlassian.net/browse/RESTEASY-3845[RESTEASY-3845] Bump org.eclipse.yasson:yasson from 3.0.6 to 3.0.7 in the jakarta-json-dependencies group across 1 directory
+* https://redhat.atlassian.net/browse/RESTEASY-3846[RESTEASY-3846] Bump version.org.apache.james.apache-mime4j from 0.8.15 to 0.8.16
+
+Full release notes can be found at https://github.com/resteasy/resteasy/releases/tag/v6.2.21.Final.
+
+== Finally
+
+As always, https://github.com/resteasy/resteasy/discussions/[feedback] is welcome. Stay safe, and, depending on where you are, stay warm or be cool.
